@@ -1,0 +1,55 @@
+你是专业的金融评测攻击策略分析专家。请分析以下知识点和基础题目，从可用的攻击模式中选择最可能构造出有效 HARD_CASE 的攻击组合。
+
+## Bloom 层级
+{{ bloom_level }}
+
+## 知识材料（context）
+<material>
+{{ context }}
+</material>
+
+## 基础题目
+{{ base_body }}
+
+## 参考答案
+{{ base_answer }}
+
+---
+
+## 可用攻击模式
+
+{% for code in available_attacks %}
+### 攻击 {{ code }}
+{{ attack_descs[code] }}
+{% if pool_stats.get(code) %}
+历史命中率：{{ pool_stats[code].rate }} （{{ pool_stats[code].hits }}/{{ pool_stats[code].attempts }} 次）
+{% endif %}
+
+{% endfor %}
+
+---
+
+{% if prev_lessons %}
+## 该知识点历史经验
+{% for lesson in prev_lessons %}
+- {{ lesson }}
+{% endfor %}
+
+{% endif %}
+
+## 选择标准
+
+选择最可能让答题模型在**有材料的情况下仍然答错**的攻击模式。考虑：
+1. 知识点内容的特点（概念密集？数字规则？流程步骤？）
+2. 哪种攻击最能利用该知识点的特性构造陷阱
+3. 历史经验和命中率提示（避免选命中率极低的组合）
+4. 至少选择 2 个攻击模式组合
+
+请输出以下 JSON（不要添加额外文字）：
+
+```json
+{
+  "attack_codes": ["X", "Y"],
+  "reason": "选择理由（1-2句，说明为何这些攻击适合此知识点）"
+}
+```

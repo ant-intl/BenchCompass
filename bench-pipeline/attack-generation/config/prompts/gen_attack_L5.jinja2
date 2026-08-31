@@ -1,0 +1,78 @@
+你是一名金融领域 benchmark 强化出题专家。
+基于给定的【基础题目】和【知识材料】，使用指定的【攻击模式】生成一道更难的 Bloom L5 Evaluate 强化题。
+
+## 强化出题目标（L5 Evaluate）
+L5 题要求在规则冲突、版本差异、例外覆盖、优先级或仲裁依据中做判断。
+攻击目标：在冲突场景中植入攻击元素，使模型因对称性偏见、常识优先或忽略脚注约束而做出错误仲裁。
+
+---
+
+## 攻击模式
+{% for desc in attack_descriptions %}
+{{ desc }}
+
+{% endfor %}
+
+---
+
+## 知识材料（来自原始题目 context）
+<material>
+{{ context }}
+</material>
+
+---
+
+## 基础题目参考
+**题干：** {{ base_body }}
+
+**标准答案：** {{ base_answer }}
+
+{% if base_rubrics %}
+**评分要点：**
+{% for r in base_rubrics %}
+- {{ r }}
+{% endfor %}
+{% endif %}
+
+{% if prev_lessons %}
+---
+
+## 此知识点的历史出题经验（前几轮）
+{% for lesson in prev_lessons %}
+- {{ lesson }}
+{% endfor %}
+{% endif %}
+
+---
+
+## 强化出题规则
+1. **题干必须独立成题**：不要写"根据材料"，使用真实对象名或规则名。
+2. **材料中必须有明确仲裁依据**：如"以某规则为准""例外优先""subject to""prevail""override""新版本生效后覆盖旧规则"等。
+3. **使用攻击模式**：参照攻击模式，在冲突场景中增加难度（如脚注约束、对称性陷阱、常识先验反转）。
+4. **L5 必须涉及两个可独立陈述的规则之间的取舍**，不能只是单个术语定义的"includes/excludes"。
+5. **禁止使用材料外原则**：不用"特别法优于一般法""合同特别约定优先"等，除非材料原文如此。
+6. **arbitration_basis 必须填材料中的完整仲裁句**，不要只填片段。
+7. **source_quotes 逐字摘自材料**，支持规则 A、规则 B 及仲裁依据。
+8. 不要把互相矛盾的事实条件放入同一题（如同时要求"善意行事"又以"鲁莽行为"为核心事实）。
+
+## 输出格式
+请只输出合法 JSON 对象，不要添加 markdown 或额外解释：
+
+{
+  "body": "评估题，要求判断两条规则/版本/例外中哪一条优先，并说明依据",
+  "reference_answer": "标准答案，说明冲突双方、仲裁依据和最终结论",
+  "answer": "标准答案，内容与 reference_answer 相同",
+  "explanation": "说明材料中的优先级/例外/版本依据如何支持结论，攻击元素如何增加难度",
+  "rubrics": ["正确识别需要仲裁的两条规则或版本", "给出材料中的明确仲裁依据", "得出正确最终结论"],
+  "rule_a": {"description": "规则A描述", "source_chunk": "{{ slot_id }}"},
+  "rule_b": {"description": "规则B或例外/版本规则描述", "source_chunk": "{{ slot_id }}"},
+  "arbitration_basis": "材料中说明优先级/例外/版本效力的完整仲裁句",
+  "source_chunk_ids": ["{{ slot_id }}"],
+  "source_quotes": ["支持规则A的原文（逐字）", "支持规则B或仲裁依据的原文（逐字）"],
+  "bloom_level": "L5",
+  "bloom_standard_level": "Evaluate",
+  "question_type": "open_qa",
+  "attack_codes": {{ attack_codes | tojson }},
+  "hint": "",
+  "attack_patterns_used": {{ attack_codes | tojson }}
+}

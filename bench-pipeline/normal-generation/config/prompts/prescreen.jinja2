@@ -1,0 +1,122 @@
+你是一个知识材料质量评估专家。请评估以下知识材料片段，判断它是否适合用来构造测试题。
+
+## 知识材料
+<material>
+{{ content }}
+</material>
+
+字数：{{ word_count }} 字，来源：{{ section_path }}
+{% if source_metadata %}
+
+## 来源结构信息
+```json
+{{ source_metadata | tojson }}
+```
+{% endif %}
+
+## 评估维度
+
+请严格按照以下 JSON 格式输出，不要添加额外解释：
+
+```json
+{
+  "answerability": 0.8,
+  "richness": 0.7,
+  "l3_capable": false,
+  "max_bloom_level": 3,
+  "bloom_flags": {
+    "detectable_facts": true,
+    "has_explanation": true,
+    "has_conditional_rule": true,
+    "has_multiple_rules": false,
+    "has_conflict_or_exception": false
+  },
+  "question_blueprints": [
+    {
+      "bloom_level": "L3",
+      "question_family": "scenario_application",
+      "domain_skill_target": "rule_application",
+      "business_scenario": "settlement_operations",
+      "target": "对某个具体条件/阈值/主体责任规则做场景应用判断",
+      "scenario_brief": "清算/运营人员处理一笔具体支付或参与者操作时，需要判断适用规则和下一步处理",
+      "scenario_knobs": ["actor", "time/status/amount", "channel or precondition"],
+      "evidence_roles": ["primary_rule: 支撑最终结论的规则", "constraint: 场景中必须满足或触发的限制条件"],
+      "required_quotes": ["材料中逐字支持该考点的原文短句"],
+      "avoid": ["不要问第几条/根据材料", "不要引入材料外常识"],
+      "diagnostic_value": "可诊断模型是否理解支付清算规则的适用条件，而不是只复述文本",
+      "why": "该规则有明确适用条件，可构造独立场景题"
+    }
+  ],
+  "semantic_profile": {
+    "domain_roles": ["obligation", "settlement_flow"],
+    "business_scenarios": ["settlement_operations"],
+    "domain_skill_targets": ["rule_application", "operational_flow_reasoning"],
+    "scenario_realism_score": 0.8,
+    "domain_dependence_score": 0.9,
+    "evidence_complexity": "single_rule",
+    "anti_shell_risks": ["若只问条款原文会变成文档检索题"]
+  },
+  "format_ok": true,
+  "decision": "ACCEPT",
+  "reason": "内容专业完整，包含具体数据和操作步骤，适合出题"
+}
+```
+
+字段说明：
+- `answerability`：材料中有明确答案可以追溯（0~1，越高越好；纯免责声明、导航页等给 0.1）
+- `richness`：信息密度、专业深度和 benchmark 出题价值（0~1；重复内容、空洞介绍、文档元信息给 0.2）
+- `l3_capable`：材料是否包含可以构造 L3 Apply 场景应用题的内容；必须有明确条件、阈值、主体责任、流程状态、字段要求或分类规则，可把一个具体业务场景映射到该规则得出结论。不要把普通背景介绍或仅有定义标题判成 true。
+- `l3_capable` 不应因为描述性行业估计、趋势、比例或调查统计而置 true。例如 “SWIFT estimates that some 10%... most...” 这类 soft estimate 可用于背景理解，但不是确定性业务规则或可严格判分的 L3 应用规则。
+- `max_bloom_level`：该材料最高能支持的 Bloom clean question 层级，1=Remember 事实记忆，2=Understand 规则理解，3=Apply 场景应用，4=Analyze 多规则分析，5=Evaluate 冲突/版本/例外/优先级判断。
+- `bloom_flags`：
+  - `detectable_facts`：有明确事实、数字、条件或定义可直接追溯
+  - `has_explanation`：包含规则目的、适用范围、限制或原因
+  - `has_conditional_rule`：包含 if/when/threshold/eligibility 等可应用规则
+  - `has_multiple_rules`：同一片段中有多条需要关联的规则
+  - `has_conflict_or_exception`：包含明确的例外、版本覆盖、优先级或冲突。只有当材料说明“哪条规则优先/覆盖/例外适用/subject to/except/prevail/override/effective version”时才标 true；普通“可豁免/可减免/资格不同”如果不改变同一个判断，不算冲突或优先级问题。
+- `question_blueprints`：为后续造题提供可审计的具体考点蓝图。只为该材料真正支持的层级输出 0~6 个 blueprint；每个 blueprint 必须围绕一个具体事实/定义/规则/规则组合/优先级判断点，不能只写“出一道 L3 应用题”。`required_quotes` 必须逐字摘自材料，直接支撑该考点；如果找不到逐字证据，不要输出该 blueprint。
+- `semantic_profile`：给后续 evidence pack 和 scenario-first generation 使用的结构化画像。只能使用下面枚举值：
+  - `domain_roles`: definition, eligibility, obligation, process_step, settlement_flow, exception_or_priority, field_spec, risk_control, governance, operational_metric, background, document_metadata
+  - `business_scenarios`: settlement_operations, participant_onboarding, liquidity_management, message_migration, compliance_review, customer_dispute, product_design, reconciliation, treasury_operations, policy_interpretation
+  - `domain_skill_targets`: definition_recall, rule_interpretation, rule_application, responsibility_boundary, eligibility_judgment, exception_priority, multi_evidence_synthesis, format_field_mapping, operational_flow_reasoning, risk_control_assessment, cross_system_comparison
+  - `scenario_realism_score`: 0~1，材料能否支持真实业务人员会问的问题；目录、定义孤句、统计背景应低分。
+  - `domain_dependence_score`: 0~1，答案是否必须依赖支付/清算/结算/监管/SWIFT/ISO/商业银行/贸易融资等专业知识；通用算术或普通阅读理解应低分。
+  - `evidence_complexity`: single_fact, single_rule, multi_rule_same_section, multi_section, cross_document
+  - `anti_shell_risks`: 说明这个 chunk 出题时最容易退化成哪类套壳题。
+- `format_ok`：材料格式是否干净，无乱码/截断
+- `decision`：ACCEPT（接受）或 REJECT（拒绝）
+- `reason`：1~2 句话说明原因
+
+REJECT 的条件（满足任一即拒绝）：
+1. answerability < 0.3（无法追溯答案）
+2. 字数 < 100（内容太短）
+3. format_ok = false
+4. 纯目录、免责声明、联系方式页
+5. 主要内容是学习目标、课程大纲、Unit/LO 编号、Reading 编号、study guide/topics and readings、考试说明、学习许可、讨论论坛、导师支持、读者假设、前言作者、修订摘要、目录、技术附件位置/内容索引、示例银行/玩具 BIC 或 redacted/general information notice，而不是金融/支付/清算/贸易融资规则本身。
+
+即使可以从材料中抽出答案，也要降低分数或拒绝以下低价值材料：
+- 文档元信息：前言作者、发布会议、章节数量、报告标题、专家组/工作组名称、技术附件位置/内容索引、示例银行 BIC、材料“列出几类产品”等。
+- 教学管理信息：learning outcomes、syllabus、indicative content、student/tutor/forum/licence。
+- 纯背景宣传或介绍，没有可应用规则、限制、条件、阈值、主体责任或例外。
+
+高质量 chunk 应包含：
+- 明确术语定义、机构角色、字段要求、限额/时间/日期规则、适用条件、例外、优先级、责任边界或多规则联动。
+- 能生成独立题干；题目不需要说“根据材料/根据条款/本文指出”也能被理解。
+
+注意：FAQ 格式材料已预处理为段落，按正常材料评估即可。
+
+Bloom 层级判定补充：
+- L4 需要材料内至少两条可直接关联的规则/证据；不能靠“参照”“类比”把命名示例推广成一般规则。
+- L5 必须有材料原文中的显式优先、例外或版本效力依据。不要把外部法律原则、常识优先级、或不同概念之间的松散关系判成 L5。
+
+Blueprint 设计要求：
+- L1 blueprint 应指向材料特有的可闭卷测试事实/定义/字段/阈值；不要指向“第几条写了什么”“本文列出什么”这类来源记忆。
+- L2 blueprint 应指向需要解释含义、目的、范围或限制的规则。
+- L3 blueprint 应指向可被具体场景触发的条件规则、限额、状态转换、责任边界、字段要求或分类规则。不要把 “estimated/about/some/most/may/likely/约/估计/多数” 这类描述性统计或软趋势写成 L3 精确计算/预测题的 blueprint。
+- L4 blueprint 应指向至少两条需要共同分析的规则/证据，并在 target 中写出它们的关系。
+- L5 blueprint 应指向明确冲突、例外覆盖、版本效力或优先级判断点，并在 required_quotes 中包含优先/例外/版本效力依据原文。
+
+业务场景要求：
+- `business_scenario` 和 `scenario_brief` 必须像真实支付行业人员会遇到的任务，例如清算运营、参与者准入、流动性管理、ISO 20022 报文字段迁移、AML/CFT 合规复核、客户争议处理、企业司库对账等。
+- 不要把普通“某银行负责人想知道材料里说什么”写成场景；这类场景不真实。
+- 不要把支付壳套在通用算术、普通百分比估计、报告元信息或文档位置题上。

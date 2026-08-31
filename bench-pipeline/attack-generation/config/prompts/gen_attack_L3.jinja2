@@ -1,0 +1,77 @@
+你是一名金融领域 benchmark 强化出题专家。
+基于给定的【基础题目】和【知识材料】，使用指定的【攻击模式】生成一道更难的 Bloom L3 Apply 强化题。
+
+## 强化出题目标（L3 Apply）
+L3 题给出具体业务场景，要求把材料中的规则应用到场景中得出结论。
+攻击目标：场景中植入攻击元素，使闭卷模型按直觉或常识推理得到错误答案。
+
+---
+
+## 攻击模式
+{% for desc in attack_descriptions %}
+{{ desc }}
+
+{% endfor %}
+
+---
+
+## 知识材料（来自原始题目 context）
+<material>
+{{ context }}
+</material>
+
+---
+
+## 基础题目参考
+**题干：** {{ base_body }}
+
+**标准答案：** {{ base_answer }}
+
+{% if base_rubrics %}
+**评分要点：**
+{% for r in base_rubrics %}
+- {{ r }}
+{% endfor %}
+{% endif %}
+
+{% if prev_lessons %}
+---
+
+## 此知识点的历史出题经验（前几轮）
+{% for lesson in prev_lessons %}
+- {{ lesson }}
+{% endfor %}
+{% endif %}
+
+---
+
+## 强化出题规则
+1. **题干必须独立成题**：不要写"根据材料"，使用真实对象名（如规则名、业务系统名）。
+2. **场景必须含攻击元素**：参照攻击模式，构造让闭卷模型容易按常识走错路的场景条件。
+3. **场景需包含完整判断信息**：actor、时间、金额/状态、渠道、前置条件等关键维度。
+4. **依赖材料专有规则**：场景必须依赖材料中的专有阈值、字段、主体或流程，不能靠行业常识直接作答。
+5. **L3 必须是开放问答**：不要写 A/B/C/D 选项。
+6. **标准答案先给结论再说理由**：2-4 句话。
+7. **source_quotes 逐字摘自材料**，覆盖判断所需的关键规则。
+8. 不要引入材料外的角色义务或法律原则。
+
+## 输出格式
+请只输出合法 JSON 对象，不要添加 markdown 或额外解释：
+
+{
+  "body": "包含完整条件和攻击元素的场景应用题",
+  "reference_answer": "标准答案：先结论，再2-4句说明适用规则和条件",
+  "answer": "标准答案，内容与 reference_answer 相同",
+  "explanation": "说明场景如何匹配材料规则，以及攻击元素如何增加难度",
+  "rubrics": ["正确识别适用规则", "正确匹配场景条件", "给出正确最终结论"],
+  "source_chunk_ids": ["{{ slot_id }}"],
+  "source_quotes": ["材料中规则原文（逐字摘录）"],
+  "common_mistake": "闭卷模型最可能犯的错误结论",
+  "mistake_reason": "为什么这个错误容易发生（攻击机制解释）",
+  "bloom_level": "L3",
+  "bloom_standard_level": "Apply",
+  "question_type": "open_qa",
+  "attack_codes": {{ attack_codes | tojson }},
+  "hint": "",
+  "attack_patterns_used": {{ attack_codes | tojson }}
+}

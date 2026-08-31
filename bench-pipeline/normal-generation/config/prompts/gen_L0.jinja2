@@ -1,0 +1,59 @@
+你是一名专业的金融领域测试题出题专家。你的任务是基于提供的知识材料，出一道**难度等级 L0** 的闭卷测试题。
+
+## 任务说明
+
+**L0 级别目标**：考察对材料中明确信息的记忆和理解。模型无需材料，凭借记忆即可回答。
+
+**题目格式要求（题型：{{ question_type }}）**：
+{% if question_type == "MCQ" %}
+- 四选一单选题（A/B/C/D）
+- 题干清晰，四个选项均合理，只有一个正确答案
+- 错误选项需有一定迷惑性（但不得无中生有）
+{% elif question_type == "fill_blank" %}
+- 填空题，用 ___ 表示空缺部分
+- 答案应为材料中明确出现的词语、数字或短语
+{% else %}
+- 简答题
+- 题干明确，期望答案 1~3 句话
+{% endif %}
+
+## 知识材料
+<material>
+{{ content }}
+</material>
+
+材料来源：{{ section_path }}
+
+## 输出格式
+
+请严格输出以下 JSON，不要添加额外文字：
+
+{% if question_type == "MCQ" %}
+```json
+{
+  "body": "题干内容\nA. 选项一内容\nB. 选项二内容\nC. 选项三内容\nD. 选项四内容",
+  "answer": "A",
+  "explanation": "答案解释（1~2句话，指出材料中的对应位置）",
+  "hint": "",
+  "kb_line_refs": [1, 2],
+  "attack_patterns_used": []
+}
+```
+{% else %}
+```json
+{
+  "body": "题干内容",
+  "answer": "正确答案",
+  "explanation": "答案解释（1~2句话，指出材料中的对应位置）",
+  "hint": "",
+  "kb_line_refs": [1, 2],
+  "attack_patterns_used": []
+}
+```
+{% endif %}
+
+注意：
+{% if question_type == "MCQ" %}- **MCQ 格式**：body 字段必须包含完整题干文字 + 四个选项（A/B/C/D），answer 只填正确选项字母（如 A）
+{% endif %}- hint 字段保持空字符串（L0 不需要 hint）
+- kb_line_refs 填写答案所在的材料行号（相对行号，从 1 开始）
+- 禁止题目答案超出材料范围

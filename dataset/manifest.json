@@ -1,0 +1,41 @@
+{
+  "total": 306,
+  "splits": {
+    "L1-normal": {
+      "count": 95,
+      "file": "L1-normal/bank.jsonl",
+      "question_types": [
+        "MCQ"
+      ],
+      "bloom_levels": {
+        "L1": 95
+      }
+    },
+    "L2-L5-normal": {
+      "count": 96,
+      "file": "L2-L5-normal/bank.jsonl",
+      "question_types": [
+        "open_qa"
+      ],
+      "bloom_levels": {
+        "L2": 38,
+        "L3": 29,
+        "L4": 19,
+        "L5": 10
+      }
+    },
+    "attack": {
+      "count": 115,
+      "file": "attack/bank.jsonl",
+      "question_types": [
+        "open_qa"
+      ],
+      "bloom_levels": {
+        "L2": 18,
+        "L3": 88,
+        "L4": 6,
+        "L5": 3
+      }
+    }
+  }
+}

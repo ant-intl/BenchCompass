@@ -1,0 +1,131 @@
+experiment:
+  exp_id: "normal-generation-example"
+  description: "Clean payment-domain question construction across Bloom L1-L5"
+  output_dir: "output"
+
+knowledge_sources:
+  - id: "payment_chunks"
+    type: "json_chunks"
+    path: "data/example_chunks.json"
+    min_word_count: 120
+    max_chunks_per_file: 0
+
+faq_handling:
+  normalize_faq: false
+  faq_pattern: "^(Q|问)[：:]"
+
+bloom_pilot:
+  enabled: true
+  snapshot_id: "public-example"
+  attack_enabled: false
+  run_quality_gate: true
+  pilot_quota:
+    L1: 20
+    L2: 20
+    L3: 20
+    L4: 20
+    L5: 20
+  question_type_by_bloom:
+    L1: "MCQ"
+    L2: "open_qa"
+    L3: "open_qa"
+    L4: "open_qa"
+    L5: "open_qa"
+
+target_counts: {}
+level_distribution: {}
+question_types: []
+attack_recipes: {}
+
+generation_mode:
+  mode: "bloom_pilot"
+  hybrid_switch_at_iter: 99
+  max_slot_retries: 0
+
+max_iters: 1
+max_questions_per_iter: 100
+
+hint_policy:
+  required_for: []
+  max_hint_length: 0
+
+qc:
+  d1_min_question_length: 24
+  d1_required_mcq_choices: 4
+  d1_rubrics_range: [2, 5]
+  d5_separate_client: true
+
+apis:
+  generator:
+    model: "${GENERATOR_MODEL}"
+    base_url: "${GENERATOR_BASE_URL}"
+    api_key: "${GENERATOR_API_KEY}"
+    provider: "openai"
+    max_concurrency: 3
+    max_tokens: 8192
+    temperature: 0.4
+  analyst:
+    model: "${ANALYST_MODEL}"
+    base_url: "${ANALYST_BASE_URL}"
+    api_key: "${ANALYST_API_KEY}"
+    provider: "openai"
+    max_concurrency: 2
+    max_tokens: 4096
+    temperature: 0.1
+  qc:
+    model: "${QC_MODEL}"
+    base_url: "${QC_BASE_URL}"
+    api_key: "${QC_API_KEY}"
+    provider: "openai"
+    max_concurrency: 2
+    max_tokens: 4096
+    temperature: 0.1
+  d5_evaluator:
+    model: "${QC_MODEL}"
+    base_url: "${QC_BASE_URL}"
+    api_key: "${QC_API_KEY}"
+    provider: "openai"
+    max_concurrency: 2
+    max_tokens: 2048
+    temperature: 0.1
+  evaluator:
+    model: "${EVAL_TARGET_MODEL}"
+    base_url: "${EVAL_TARGET_BASE_URL}"
+    api_key: "${EVAL_TARGET_API_KEY}"
+    provider: "openai"
+    max_concurrency: 2
+    max_tokens: 4096
+    temperature: 0.1
+  judge:
+    model: "${JUDGE_MODEL}"
+    base_url: "${JUDGE_BASE_URL}"
+    api_key: "${JUDGE_API_KEY}"
+    provider: "openai"
+    max_concurrency: 2
+    max_tokens: 2048
+    temperature: 0.0
+
+api_prices: {}
+
+logging:
+  level: "INFO"
+  log_file: "experiment.log"
+  rich_console: true
+
+monitoring:
+  enabled: false
+  port: 7390
+  auto_open_browser: false
+  sse_interval_seconds: 2
+
+export:
+  sft:
+    enabled: false
+    include_categories: []
+    output_file: "export_sft.jsonl"
+  dpo:
+    enabled: false
+    output_file: "export_dpo.jsonl"
+
+wiki:
+  enabled: false

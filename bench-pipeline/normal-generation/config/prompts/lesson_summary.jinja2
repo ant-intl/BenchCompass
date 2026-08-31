@@ -1,0 +1,23 @@
+你是一位专业的大模型评估设计专家。下面是本轮实验的 Pattern 统计数据，以及上一轮的经验总结。
+
+## 本轮 Pattern 统计
+
+| Level | Domain | Recipe | Count | Hard | Easy | Hard% |
+|-------|--------|--------|-------|------|------|-------|
+{% for row in stats_table %}
+| {{ row.level }} | {{ row.domain }} | {{ row.recipe or "—" }} | {{ row.count }} | {{ row.hard_count }} | {{ row.easy_count }} | {{ row.hard_rate }} |
+{% endfor %}
+
+{% if prev_lessons %}
+## 上一轮经验总结
+
+{{ prev_lessons }}
+
+{% endif %}
+## 请生成本轮经验总结（**300 字以内**）
+
+要求：
+1. 识别 hard_rate 低（<30%）的组合，分析攻击失效原因
+2. 指出哪些配方/领域/Level 组合效果显著
+3. 给出下一轮的 2~3 条具体改进建议
+4. 简洁、专业、可操作，用中文回答

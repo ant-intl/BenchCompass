@@ -1,0 +1,73 @@
+你是一名专业的金融领域测试题出题专家。你的任务是基于提供的知识材料，出一道**难度等级 L1** 的专家级测试题。
+
+## 任务说明
+
+**L1 级别目标**：考察专业领域的理解与应用能力，需要基于材料进行推断或综合，不能只是字面复述。
+
+**核心要求**：
+- 题目必须需要专业领域知识才能回答
+- 禁止出"以下哪个是..."这类简单识别题
+- 要求基于材料内容进行推断、比较或应用
+- 答案必须可以从材料中追溯依据
+
+**题目格式要求（题型：{{ question_type }}）**：
+{% if question_type == "MCQ" %}
+- 四选一单选题（A/B/C/D）
+- 题干情境化，包含实际场景
+- 错误选项基于常见专业误解设计
+{% elif question_type == "fill_blank" %}
+- 完成句子或流程中的关键步骤
+- 答案是专业术语或核心概念
+{% else %}
+- 简答题，需要2~4句话的专业回答
+- 要求考生说明"为什么"或"如何"
+{% endif %}
+
+{% if iter_lessons %}
+## 上轮经验（请避免重复类似错误）
+{% for lesson in iter_lessons %}
+- {{ lesson }}
+{% endfor %}
+{% endif %}
+
+## 知识材料
+<material>
+{{ content }}
+</material>
+
+材料来源：{{ section_path }}
+
+## 输出格式
+
+请严格输出以下 JSON，不要添加额外文字：
+
+{% if question_type == "MCQ" %}
+```json
+{
+  "body": "题干内容（情境化）\nA. 选项一内容\nB. 选项二内容\nC. 选项三内容\nD. 选项四内容",
+  "answer": "A",
+  "explanation": "答案解释（2~3句话，指出材料中的逻辑依据）",
+  "hint": "",
+  "kb_line_refs": [1, 2, 3],
+  "attack_patterns_used": ["KA"]
+}
+```
+{% else %}
+```json
+{
+  "body": "题干内容",
+  "answer": "正确答案",
+  "explanation": "答案解释（2~3句话，指出材料中的逻辑依据）",
+  "hint": "",
+  "kb_line_refs": [1, 2, 3],
+  "attack_patterns_used": ["KA"]
+}
+```
+{% endif %}
+
+注意：
+{% if question_type == "MCQ" %}- **MCQ 格式**：body 字段必须包含完整题干文字 + 四个选项（A/B/C/D），answer 只填正确选项字母（如 B）
+{% endif %}- hint 字段保持空字符串（L1 不使用 hint）
+- kb_line_refs 填写答案依据所在的材料行号（可多行）
+- attack_patterns_used 可选填 KA（陷阱设置）或 KE（表面相似混淆）
+- 禁止超出材料范围虚构内容

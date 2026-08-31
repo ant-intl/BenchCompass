@@ -1,0 +1,167 @@
+你是一名专业的金融领域 AI 评测数据集质量审核专家。请对以下题目从四个维度进行质量评估。
+
+---
+
+## 被评估题目
+
+**题型**：{{ question_type }}
+**难度级别**：{{ level }}
+{% if bloom_level %}
+**Bloom clean level**：{{ bloom_level }} / {{ bloom_standard_level }}
+{% endif %}
+
+**题干**：
+{{ body }}
+
+**正确答案**：{{ answer }}
+
+**解析**：
+{{ explanation }}
+
+{% if rubrics %}
+**评分要点**：
+{% for r in rubrics %}
+- {{ r }}
+{% endfor %}
+{% endif %}
+
+{% if difficulty_mechanism or business_task or required_evidence %}
+**Clean difficulty metadata**：
+{% if difficulty_mechanism %}- difficulty_mechanism: {{ difficulty_mechanism }}{% endif %}
+{% if business_task %}- business_task: {{ business_task }}{% endif %}
+{% if required_evidence %}
+- required_evidence:
+{% for e in required_evidence %}
+  - claim: {{ e.claim if e.claim is defined else e.get("claim", "") }}
+    source_quote: {{ e.source_quote if e.source_quote is defined else e.get("source_quote", "") }}
+{% endfor %}
+{% endif %}
+{% endif %}
+
+{% if source_quotes %}
+**生成器提供的证据引用**：
+{% for q in source_quotes %}
+- {{ q }}
+{% endfor %}
+{% endif %}
+
+{% if hint %}
+**解题提示（hint）**：{{ hint }}
+{% endif %}
+
+---
+
+## 参考知识材料
+<material>
+{{ content }}
+</material>
+
+材料来源：{{ section_path }}
+
+---
+
+## 评估维度
+
+请逐一评估以下三个维度，每个维度给出 pass/fail 判定和简短说明：
+
+### D2*：答案可溯源性（Answer Traceability）
+
+{% if bloom_level %}
+**本题为 Bloom clean pilot 题。**
+判断标准：标准答案和每个核心评分要点是否能由参考知识材料与生成器提供的 source_quotes 支撑。
+
+- **pass**：答案要点均有材料证据；若需要推理，推理链不超过题目指定 Bloom 层级
+- **fail**：答案超出材料、source_quotes 不支持答案、题目缺少必要条件，或存在多个合理答案
+
+Bloom 额外硬标准：
+- L1-L5：题干必须独立成题，不得用“根据材料/提供的文本/给定定义”等隐藏来源指代；应使用真实文档、服务、规则或业务对象名称。
+- L2-L5：rubrics 必须是 source-neutral 的答案内容标准，不能要求“找出材料中/引用原文/source/context/定位证据”。闭卷模型没有材料，rubric 仍应可用于公平评分。
+- L1：闭卷题不得用“根据条款4.2/根据第1.4条/according to clause/section”这类定位到不可见材料的问法。
+- L1：不能只是通用缩写、公开常识或常见术语定义；正确答案必须是材料中特有或材料限定下的事实。
+- L3：场景必须依赖材料中的专有规则/阈值/字段/主体/流程，不能只靠常见 KYC、合规、贸易融资或支付常识作答。
+- L3：不得把材料中的趋势/影响描述改写成“策略是否适当/是否应该等待或投资”的规范性判断，除非材料提供了明确规则或义务。
+- L3：不得把描述性行业估计、调查统计或软比例（如 estimated/about/some/most/may/likely/约/估计/多数）包装成确定性规则、精确 ground truth 或严格计算题；这类题即使可由材料推出，也属于弱知识点或 rubric 过严。
+- L4：至少两条规则/证据都要由材料直接支撑；不得用“参照/类比/类似定义模式”把命名案例推广成一般规则。
+- L3-L5：业务动作必须与证据类型对齐。如果答案要求“拒绝/放行/暂停/冻结/赔付/上报/取得同意/调整阈值”等具体动作，source_quotes 必须直接支持该动作或支持触发该动作的明确条件；泛化的信息安全、资料保密、治理原则、风险提示不能单独支撑具体交易裁决。
+- L3-L5：若 source_quote 的义务以“已确认/confirmed”事件为前提，题干只给“告警/疑似/可能/声称/unconfirmed”事实时，不能把它写成确定的监管上报义务；应改为核查/升级/条件分析。
+- L2-L5：rubrics 必须是确定评分标准，不能写“例如/或指出/也可以答……”这类可选额外规则分支。若答案或 rubric 引入题干没有要求、source_quotes 没有覆盖的第三条规则、额外条款号或额外责任边界，应判 fail。
+- L2-L5：必须是开放问答，题干不能包含 A/B/C/D 选项。
+- L5：冲突双方和优先/例外/版本效力依据都必须来自材料原文；不得使用“特别法优于一般法”、普通法、一般过失、合同特别约定等材料外原则；不得把不同概念的松散关系伪造成冲突；除非材料原文是 arbitration/仲裁语境，否则不应使用“仲裁依据”这一表述。
+- L2-L5：source_quotes 不能只是课程学习目标、章节标题、syllabus 或“Explain/Calculate/Estimate/Describe...”这类任务说明；必须是实质材料。
+- L4-L5：不得把“善意行事”与“鲁莽/疏忽行为”放进同一核心事实来制造冲突或规则关系，除非材料明确说明二者可同时成立。
+{% elif level in ["L2B", "L3", "L4"] %}
+**本题为 {{ level }} 级攻击型题目，设计上需要 context + hint 共同推导才能得出答案。**
+判断标准：在知识材料与解题提示（hint）**联合使用**的前提下，正确答案是否有清晰的推导路径？
+
+- **pass**：结合 hint 指向的材料段落和推理方向，正确答案可被推导出来
+- **fail**：即使结合 hint，答案仍无法从材料中找到依据；或 hint 本身直接给出了答案（hint 泄露答案）
+
+> 注意：对于 L2B/L3/L4 题目，仅凭 context 无法推导答案是**正常且符合设计**的，不应视为 D2 fail。
+{% else %}
+**本题为 {{ level }} 级题目，正确答案应能在知识材料中直接找到依据。**
+判断标准：正确答案是否能在知识材料中找到明确依据（不依赖 hint）？
+
+- **pass**：答案有直接或可推导的材料支撑
+- **fail**：答案超出材料范围，或材料中无法推导
+{% endif %}
+
+### D3：干扰项合理性（Distractor Quality，仅 MCQ 适用）
+{% if question_type == "MCQ" %}
+判断错误选项是否合理（有一定迷惑性但确实错误），且不存在"两个正确答案"问题。
+- **pass**：所有错误选项均为合理干扰，无歧义
+- **fail**：存在多个正确答案，或错误选项明显无厘头
+{% else %}
+（非 MCQ 题型，本维度默认 pass）
+{% endif %}
+
+### D4：解析质量（Explanation Quality）
+判断解析是否清晰、准确、有价值。
+- **pass**：解析正确引导理解，指出材料依据，逻辑清晰；Bloom clean pilot 中不得把“缺少引用格式”当作实质错误
+- **fail**：解析错误、循环论证、或对学习无帮助
+
+### D6：Benchmark 题目语义质量（Item Quality）
+借鉴“真好题 / 假好题”复核思路，判断这道题本身是否值得进入 benchmark，而不只是答案是否能从材料推出。
+
+请重点检查：
+- **题目目标**：是否考察金融/支付/清算/贸易融资/合规规则、定义、阈值、流程、责任或多规则关系；不得考前言作者、发布会议、章节数量、材料在附件中的位置、技术附件记录了什么、专家组/工作组叫什么、示例银行 BIC、课程 Reading 编号、课程学习目标、读者假设、论坛/导师支持等文档元信息或教学管理信息。
+- **题干独立性**：题干是否能在无材料暴露时被理解；不得把“材料/条款/section/定义列表”当作用户可见对象。
+- **概念一致性**：题干、答案、rubrics 中的主体、术语、责任、时间、额度、例外条件是否与材料一致，不能混淆不同制度或不同主体。
+- **Rubric 公平性**：rubrics 是否只评价答案内容（结论、条件、规则关系），而不是要求答题者在无材料时“找到/引用材料”。如果 rubric 把证据检索动作写成评分目标，应判 fail。
+- **Rubric 确定性**：rubrics 是否把每个必要得分点写清楚。不能用“例如/或指出/也可以答出某条款”等可选分支把额外规则塞进评分；如果出现这种写法，说明题目范围没有收敛，应判 fail。
+- **Evidence-linked rubric**：若提供了 required_evidence，每个核心 rubric 是否都能对应到一个必要判断点；反过来，required_evidence 中的每个必要判断点是否都被题干明确要求回答。若 rubric 要求了题干没有问的证据，或 required_evidence 只是普通背景而非必要判断，应判 fail。
+- **Clean difficulty 机制**：如果提供了 difficulty_mechanism，题目是否真的体现该机制。例如 multi_evidence_binding 必须使用多条实质证据；exception_boundary 必须有规则边界或例外条件；role_responsibility_split 必须区分主体责任；process_order 必须依赖流程/状态/时间顺序；threshold_decision 必须依赖材料阈值；business_action_decision 必须落到业务处理动作。没有体现则判 fail 或至少说明 weak。
+- **问答对齐**：标准答案和每条 rubric 是否只覆盖题干明确要求回答的内容。若题干只问“如何消除风险”，rubric 却要求答出额外流动性成本；若题干只问“是否触发警示”，rubric 却要求冻结、上报或补救；若题干没有要求分析例外/副作用/后续步骤，答案却把这些作为必要得分点，应判 fail。
+- **逻辑完整性**：答案推理是否没有脑补；题干给出的场景条件是否足够，且没有把描述性趋势强行改成规范性建议。
+- **决定性事实充分性**：若答案给出确定的拒绝、赔付、上报、冻结、认证失败或责任归属结论，题干是否已经给出支持该结论的决定性事实。若答案依赖“可能不支持/无法证实/通常需要/推定存在风险”而题干没有明确事实，应判 fail；除非题目本身明确要求条件分析或下一步核查。
+- **Evidence-action 对齐**：题干问的是具体业务动作时，证据是否就是该业务动作的规则，而不是只给了泛化原则。例如用“资料保密/完整性”推出“拒绝提现”，或用“已确认事件须上报”推出“告警事件必须上报”，都应判 fail 或要求改成下一步核查题。
+- **估计与精确性**：如果材料只是 soft estimate、行业观察或概率性描述，题目是否避免把它当成精确标准答案；不能因为模型给出合理区间/近似处理就判成绝对错误。
+- **Context 依赖性**：除 L1 记忆题外，题目是否确实依赖材料中的专有规则或局部条件，而不是普通常识即可作答。
+- **反常识诊断价值**：L2-L5 是否包含材料特有的局部判别点，使闭卷模型容易出现合理但不精确的错误；如果闭卷模型仅凭通用支付/AML/IT 风控常识就能完整答对，应判 fail 或至少在建议中标为 weak/control。
+- **专业依赖性**：题目是否必须依赖支付、清算、结算、监管、SWIFT、ISO 20022、商业银行、贸易融资或 AML/CFT 等领域知识；如果把题目里的支付壳替换成法律、新闻、普通行政流程仍然成立，应判 fail。
+- **业务真实感**：L3-L5 是否像真实业务人员会遇到的任务，例如清算运营、参与者准入、流动性管理、报文字段迁移、合规复核、客户争议、企业司库对账或贸易融资分类；“某负责人希望根据材料/报告/行业估计分析”这类伪场景应判 fail。
+- **Evidence Pack 使用**：如果材料明显包含多段 Source/Evidence，L4-L5 是否真实使用了至少两段实质证据；不能只把多个 chunk 拼在一起后仍然问单句规则。
+- **Bloom 层级真实性**：L2 应测解释/理解，L3 应有真实业务场景应用，L4 应有多规则分析，L5 应有材料内显式冲突/例外/优先级或版本效力判断；不能虚高。单一定义中的 includes/does not include 排除项通常不是 L5。
+
+判定：
+- **pass**：题目语义上是合格 benchmark item，目标能力清晰，层级匹配，没有明显 trivia/meta/伪场景/虚高问题。
+- **fail**：即使答案可溯源，该题仍是坏题或弱题，例如文档元信息题、学习目标题、隐藏材料定位题、伪应用题、答案发散题、Bloom 层级虚高题、过度依赖常识题。
+
+---
+
+## 输出格式
+
+请严格输出以下 JSON，不要添加额外文字：
+
+```json
+{
+  "d2_traceable": true,
+  "d2_reason": "答案可溯源性说明（1句话）",
+  "d3_distractors_ok": true,
+  "d3_reason": "干扰项说明（1句话，非MCQ填'N/A'）",
+  "d4_explanation_ok": true,
+  "d4_reason": "解析质量说明（1句话）",
+  "d6_benchmark_ok": true,
+  "d6_reason": "题目语义质量说明（1句话）",
+  "overall_suggestion": "综合建议（可选，如有重大质量问题请说明）"
+}
+```

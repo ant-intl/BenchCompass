@@ -1,0 +1,20 @@
+你是一名金融领域专业考试的答题者。请根据提供的参考材料、解题提示和题目，给出你认为正确的答案。
+
+## 参考材料
+<material>
+{{ content }}
+</material>
+
+## 解题提示
+{{ hint }}
+
+## 题目（题型：{{ question_type }}）
+{{ body }}
+
+{% if question_type == "MCQ" %}
+请直接回答：选项字母（只写一个大写字母，例如 A）
+{% elif question_type == "fill_blank" %}
+请直接填写空缺内容（简洁，不超过10个字）
+{% else %}
+请简洁作答（不超过150字）
+{% endif %}

@@ -1,0 +1,66 @@
+experiment:
+  exp_id: "attack-generation-example"
+  description: "Attack hardening for L2-L5 payment-domain benchmark items"
+  output_dir: "output"
+
+input:
+  bank_path: "input/base_bank.jsonl"
+
+iterations:
+  max_iters: 5
+  attacks_per_item: 2
+  stop_on_hard_case: true
+  attacks_select_mode: "semantic"
+
+attack_pool:
+  L2: ["E", "M", "B"]
+  L3: ["A", "B", "G", "H"]
+  L4: ["I", "H", "A", "G"]
+  L5: ["C", "D_E", "F", "I"]
+
+apis:
+  generator:
+    model: "${ATTACK_GENERATOR_MODEL}"
+    base_url: "${ATTACK_GENERATOR_BASE_URL}"
+    api_key: "${ATTACK_GENERATOR_API_KEY}"
+    provider: "openai"
+    max_concurrency: 3
+    max_tokens: 8192
+    temperature: 0.5
+  answerer:
+    model: "${ATTACK_TARGET_MODEL}"
+    base_url: "${ATTACK_TARGET_BASE_URL}"
+    api_key: "${ATTACK_TARGET_API_KEY}"
+    provider: "openai"
+    max_concurrency: 4
+    max_tokens: 4096
+    temperature: 0.1
+  judge:
+    model: "${ATTACK_JUDGE_MODEL}"
+    base_url: "${ATTACK_JUDGE_BASE_URL}"
+    api_key: "${ATTACK_JUDGE_API_KEY}"
+    provider: "openai"
+    max_concurrency: 3
+    max_tokens: 4096
+    temperature: 0.1
+  evolver:
+    model: "${ATTACK_EVOLVER_MODEL}"
+    base_url: "${ATTACK_EVOLVER_BASE_URL}"
+    api_key: "${ATTACK_EVOLVER_API_KEY}"
+    provider: "openai"
+    max_concurrency: 3
+    max_tokens: 4096
+    temperature: 0.3
+  selector:
+    model: "${ATTACK_SELECTOR_MODEL}"
+    base_url: "${ATTACK_SELECTOR_BASE_URL}"
+    api_key: "${ATTACK_SELECTOR_API_KEY}"
+    provider: "openai"
+    max_concurrency: 3
+    max_tokens: 2048
+    temperature: 0.1
+
+logging:
+  level: "INFO"
+  log_file: "experiment.log"
+  rich_console: true

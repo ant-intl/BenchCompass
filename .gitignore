@@ -1,0 +1,12 @@
+.env
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+output/
+eval_runs/
+eval/results/
+*.log
+*.zip
+*.tar
+*.tar.gz

@@ -1,0 +1,105 @@
+你是一名专业的金融对抗测试题出题专家。你的任务是基于提供的知识材料，出一道**难度等级 L2B** 的模糊混淆测试题。
+
+## 任务说明
+
+**L2B 级别目标**：通过语义变换、数字改写、表面相似等手段混淆表达，使模型不能仅凭字面印象回答，必须基于精确知识推断。
+
+## 必须使用的攻击配方
+
+**配方：{{ recipe }}**（攻击模式组合：{{ attack_patterns | join("、") }}）
+
+各攻击模式说明：
+{% for pattern in attack_patterns %}
+{% if pattern == "KA" %}
+- **KA（语义陷阱）**：在正确描述中嵌入一个关键性错误或边界违反
+{% elif pattern == "KE" %}
+- **KE（表面相似混淆）**：使用与正确答案视觉/读音相似但含义不同的词
+{% elif pattern == "KK" %}
+- **KK（双重混淆）**：同时在题干和选项中引入误导性相似概念
+{% elif pattern == "KB" %}
+- **KB（概念反转）**：将正确的因果关系或先后顺序颠倒
+{% elif pattern == "KC" %}
+- **KC（数字精确陷阱）**：使用与正确值接近但有差异的数字
+{% elif pattern == "KD" %}
+- **KD（范围边界）**：围绕规则的例外情况或边界条件设题
+{% elif pattern == "KH" %}
+- **KH（规则冲突）**：场景中存在两条看似冲突的规则，需判断优先级
+{% elif pattern == "KI" %}
+- **KI（多步推断）**：需要两个以上的推断步骤才能得出正确答案
+{% elif pattern == "KJ" %}
+- **KJ（资格链）**：需要满足多个条件资格才能适用某规则
+{% endif %}
+{% endfor %}
+
+**题目格式要求（题型：{{ question_type }}）**：
+{% if question_type == "MCQ" %}
+- 四选一单选题（A/B/C/D）
+- 题干和错误选项都必须体现攻击模式
+- 有且只有一个正确答案
+{% elif question_type == "fill_blank" %}
+- 填空题，空缺处正好是被混淆的关键位置
+{% else %}
+- 简答题，背景信息中包含混淆元素，需要理清才能正确回答
+{% endif %}
+
+## hint 要求（必须提供）
+
+提供一个不超过 200 字的提示，帮助引导思路，但**不能直接给出答案**。提示应：
+- 指出解题的思考方向
+- 提醒注意混淆点，但不揭示答案
+
+{% if iter_lessons %}
+## 上轮经验（请避免重复类似错误）
+{% for lesson in iter_lessons %}
+- {{ lesson }}
+{% endfor %}
+{% endif %}
+
+{% if last_fail_reason %}
+## 本 slot 上次失败原因（必读，请此次不同思路）
+❗ {{ last_fail_reason }}
+{% endif %}
+
+## 知识材料
+<material>
+{{ content }}
+</material>
+
+材料来源：{{ section_path }}
+
+## 输出格式
+
+请严格输出以下 JSON，不要添加额外文字：
+
+{% if question_type == "MCQ" %}
+```json
+{
+  "body": "题干内容（包含攻击模式）\nA. 选项一内容\nB. 选项二内容\nC. 选项三内容\nD. 选项四内容",
+  "answer": "A",
+  "explanation": "详细解析（解释为何混淆项错误，引用材料依据）",
+  "hint": "提示内容（≤200字，不透露答案）",
+  "rubrics": ["核心要点1（模型必须命中才算正确）", "核心要点2", "核心要点3"],
+  "kb_line_refs": [1, 2, 3],
+  "attack_patterns_used": {{ attack_patterns | tojson }}
+}
+```
+{% else %}
+```json
+{
+  "body": "题干内容（包含攻击模式）",
+  "answer": "正确答案",
+  "explanation": "详细解析（解释为何混淆项错误，引用材料依据）",
+  "hint": "提示内容（≤200字，不透露答案）",
+  "rubrics": ["核心要点1（模型必须命中才算正确）", "核心要点2", "核心要点3"],
+  "kb_line_refs": [1, 2, 3],
+  "attack_patterns_used": {{ attack_patterns | tojson }}
+}
+```
+{% endif %}
+
+注意：
+{% if question_type == "MCQ" %}- **MCQ 格式**：body 字段必须包含完整题干文字 + 四个选项（A/B/C/D），answer 只填正确选项字母（如 C）
+{% endif %}- hint 字段必填，且不超过 200 字
+- rubrics 字段必填，3-5条，每条描述评判模型答案时必须命中的核心知识点或推理步骤
+- 攻击模式必须真实体现在题目中，而非只写标签
+- 禁止超出材料范围虚构内容
